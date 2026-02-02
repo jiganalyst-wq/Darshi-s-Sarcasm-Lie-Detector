@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Darshi — Lie Detector</title>
+  <style>
+    :root{
+      --bg:#f7c6d7; --card:#fff; --text:#111;
+      --muted: rgba(0,0,0,.55);
+      --shadow: 0 18px 45px rgba(0,0,0,.14);
+      --pink:#ff3b7a; --pinkText:#fff;
+      --dark:#111; --darkText:#fff;
+      --green:#2fd07c; --greenText:#071b10;
+      --warn:#ffb020;
+      --red:#ff3d3d;
+    }
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);overflow:hidden;}
+    .card{
+      width:min(820px,92vw);
+      background:var(--card);
+      border-radius:22px;
+      box-shadow:var(--shadow);
+      padding:32px 18px 22px;
+      text-align:center;
+    }
+    .badge{
+      width:86px;height:86px;margin:0 auto 10px;border-radius:999px;
+      display:grid;place-items:center;background:#ffe0ea;font-size:44px;user-select:none;
+      position:relative;
+    }
+    .badge::after{content:"🧢";position:absolute;right:-10px;top:-12px;font-size:22px;transform:rotate(14deg);}
+    h1{margin:8px 0 6px;font-size:clamp(22px,3.2vw,34px);font-weight:950;color:var(--text);}
+    .sub{margin:0 0 16px;color:var(--muted);font-weight:650;}
+    .stage{
+      position:relative;
+      width:min(700px,88vw);
+      height:360px;
+      margin:0 auto;
+      border-radius:18px;
+      background:rgba(0,0,0,0.04);
+      padding:16px;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap:12px;
+      align-items:center;
+    }
+
+    /* detector */
+    .panel{
+      width:min(560px, 94%);
+      background:#fff;
+      border-radius:18px;
+      box-shadow:0 12px 24px rgba(0,0,0,.10);
+      padding:14px 14px 12px;
+      text-align:left;
+    }
+    .row{
+      display:flex; justify-content:space-between; align-items:center;
+      gap:10px;
+    }
+    .label{font-weight:950;}
+    .status{
+      font-weight:950;
+      padding:6px 10px;
+      border-radius:999px;
+      background:rgba(0,0,0,.06);
+    }
+    .meter{
+      margin-top:10px;
+      height:16px;
+      border-radius:999px;
+      background:rgba(0,0,0,.10);
+      overflow:hidden;
+      position:relative;
+    }
+    .fill{
+      width:0%;
+      height:100%;
+      border-radius:999px;
+      background:var(--warn);
+      transition:width .22s ease, background .22s ease;
+    }
+    .needle{
+      position:absolute;
+      top:-6px;
+      width:4px;
+      height:28px;
+      border-radius:999px;
+      background:#111;
+      left:0%;
+      transform:translateX(-2px);
+      transition:left .22s ease;
+      opacity:.9;
+    }
+    .log{
+      margin-top:10px;
+      font-weight:850;
+      color:rgba(0,0,0,.78);
+      text-align:center;
+    }
+
+    .btnRow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:6px;}
+    button{
+      border:none;border-radius:999px;
+      padding:16px 26px;font-size:16px;font-weight:950;
+      cursor:pointer;user-select:none;
+      transition:transform .08s ease, filter .15s ease;
+    }
+    button:active{transform:scale(.98);}
+    #yesBtn{
+      background:var(--pink);color:var(--pinkText);
+      min-width:190px;box-shadow:0 12px 24px rgba(255,59,122,.35);
+    }
+    #noBtn{
+      background:var(--dark);color:var(--darkText);
+      min-width:170px;opacity:.95;
+    }
+    .tiny{font-size:13px;opacity:.72;font-weight:750;margin-top:2px;}
+
+    /* success */
+    .success{
+      height:100%;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      text-align:center;gap:12px;padding:14px;
+    }
+    .yay{font-weight:1000;font-size:36px;letter-spacing:.3px;}
+    img{width:min(380px,92%);border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.18);}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">🕵️‍♂️</div>
+    <h1><span id="name">Darshi</span>, will you go on a coffee date?</h1>
+    <div class="sub">Lie Detector™ is ON. Please answer honestly 😌</div>
+
+    <div class="stage" id="stage">
+      <div class="panel">
+        <div class="row">
+          <div class="label">Lie Detector Reading</div>
+          <div class="status" id="status">calm</div>
+        </div>
+
+        <div class="meter">
+          <div class="fill" id="fill"></div>
+          <div class="needle" id="needle"></div>
+        </div>
+
+        <div class="log" id="log">Awaiting your very honest response…</div>
+      </div>
+
+      <div class="btnRow">
+        <button id="yesBtn">Yes ☕️</button>
+        <button id="noBtn">No 🙅‍♀️</button>
+      </div>
+
+      <div class="tiny">(Warning: pressing “No” may trigger embarrassment.)</div>
+    </div>
+  </div>
+
+<script>
+  // ===== Customize =====
+  document.getElementById("name").textContent = "Darshi";
+
+  // New meme GIF (sarcastic vibe)
+  const successGif  = "https://media.giphy.com/media/10JhviFuU2gWD6/giphy.gif";
+  const successLine = "YAY! Darshi said YES ☕️💘 (Lie Detector approves.)";
+
+  // ===== Logic =====
+  const stage  = document.getElementById("stage");
+  const fill   = document.getElementById("fill");
+  const needle = document.getElementById("needle");
+  const status = document.getElementById("status");
+  const logEl  = document.getElementById("log");
+  const yesBtn = document.getElementById("yesBtn");
+  const noBtn  = document.getElementById("noBtn");
+
+  let level = 0;      // 0..100
+  let noClicks = 0;
+
+  const sarcasmLines = [
+    "Nice. Very believable. 😐",
+    "The meter is… concerned. 🧢",
+    "We both know that’s a lie. 😂",
+    "Okay, you’re committed to the bit. Respect.",
+    "Final warning: the detector is about to expose you 😭",
+  ];
+
+  function rand(min, max){ return Math.random() * (max - min) + min; }
+
+  function setLevel(v){
+    level = Math.max(0, Math.min(100, v));
+    fill.style.width = level + "%";
+    needle.style.left = level + "%";
+
+    if (level < 25){
+      fill.style.background = "#ffb020";
+      status.textContent = "calm";
+      status.style.background = "rgba(0,0,0,.06)";
+    } else if (level < 60){
+      fill.style.background = "#ff7a2f";
+      status.textContent = "sus";
+      status.style.background = "rgba(255,122,47,.18)";
+    } else if (level < 90){
+      fill.style.background = "#ff3d3d";
+      status.textContent = "CAP 🧢";
+      status.style.background = "rgba(255,61,61,.18)";
+    } else {
+      fill.style.background = "#ff3d3d";
+      status.textContent = "E
